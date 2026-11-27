@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const scrypt = promisify(scryptCb);
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
-const dataDir = resolve(process.env.DSP_DATA_DIR || resolve(root, 'data'));
+const dataDir = resolve(process.env.DSP_DATA_DIR || process.env.DATA_DIR || resolve(root, 'data'));
 const databasePath = resolve(dataDir, 'local-db.json');
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png' };
 const sessions = new Map();
@@ -59,7 +59,7 @@ function limited(req, bucket, max, windowMs) {
 }
 function clean(value, max) { return typeof value === 'string' ? value.trim().slice(0, max) : ''; }
 function validImage(image) { return typeof image === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image) && image.length < 3_800_000; }
-function cookie(sid, age) { return `dsp_session=${sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}`; }
+function cookie(sid, age) { const secure = process.env.DOMAIN ? '; Secure' : ''; return `dsp_session=${sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${secure}`; }
 function isAdmin(user) { return user?.role === 'admin'; }
 function audit(actor, action, targetId, note = '') { db.audit.push({ id: randomUUID(), actorId: actor.id, actorName: actor.name, action, targetId, note, createdAt: new Date().toISOString() }); }
 
@@ -228,4 +228,5 @@ const server = createServer(async (req, res) => {
 });
 
 const port = Number(process.env.PORT || 8000);
-server.listen(port, '127.0.0.1', () => console.log(`DSP is running at http://localhost:${port}`));
+const host = process.env.HOST || '127.0.0.1';
+server.listen(port, host, () => console.log(`DSP is running at http://${host}:${port}`));
